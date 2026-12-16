@@ -372,6 +372,15 @@
       var el = $('#' + id);
       if (el) el.addEventListener('click', function () { applyInput(presets[id]); recalc(); });
     });
+    var tryBtn = $('#trySampleBtn');
+    if (tryBtn) tryBtn.addEventListener('click', function () {
+      applyInput(presets.presetB); recalc();
+      var m = $('#copyMsg');
+      if (m) {
+        m.textContent = 'Sample loaded — MFJ · $450K · itemized · $300K spread';
+        setTimeout(function () { if (m.textContent.indexOf('Sample loaded') === 0) m.textContent = ''; }, 2800);
+      }
+    });
     $('#copyBtn').addEventListener('click', function () {
       if (current) copyText(summaryText(current.r, current.inp), $('#copyMsg'), 'Summary copied!');
     });

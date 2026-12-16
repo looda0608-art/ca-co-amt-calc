@@ -126,3 +126,18 @@ input[type=number]:focus,select:focus{outline:2px solid var(--acc-2);outline-off
   .stats{grid-template-columns:1fr 1fr}
   .stat .v{font-size:19px}
 }
+
+/* Next-Step bridge (2026-12-17) */
+.nsb{margin:18px 0 0;padding:16px 18px;border:1px solid var(--bd-2);border-radius:16px;background:var(--panel)}
+.nsb-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.nsb-k{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--acc);border:1px solid var(--bd-2);border-radius:999px;padding:2px 8px}
+.nsb-h h2{margin:0;font-size:15px;font-weight:800;color:var(--tx)}
+.nsb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.nsb-card{display:flex;align-items:center;gap:11px;padding:12px 13px;border:1px solid var(--bd);border-radius:12px;background:var(--panel-2);color:var(--tx);text-decoration:none}
+.nsb-card:hover{border-color:var(--acc)}
+.nsb-ico{flex:0 0 36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:10.5px;font-weight:800;background:rgba(96,165,250,.15);color:#93c5fd}
+.nsb-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nsb-body b{font-size:13.5px;font-weight:800}
+.nsb-body span{font-size:12px;color:var(--dim);line-height:1.45}
+.nsb-go{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--acc);white-space:nowrap}
+@media(max-width:560px){.nsb{padding:14px}.nsb-go{display:none}}
