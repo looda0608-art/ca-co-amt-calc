@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://looda0608-art.github.io/ca-co-amt-calc/sitemap.xml
+Sitemap: https://loodatools.com/ca-co-amt-calc/sitemap.xml

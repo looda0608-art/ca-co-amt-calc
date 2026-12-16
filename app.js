@@ -331,7 +331,7 @@
     line('CA: 7% of AMTI over the exemption − regular CA tax (Schedule P (540) lines 22–26).  CO: 3.47% of CO AMTI (federal Form 6251 line 6 + CO additions) − CO normal tax (DR 0104AMT).', 544, 18, 400, '#93a4bd');
     line('2026–2027: FTB Schedule P (540) & 2026 indexing; Colorado DR 0104AMT & Amendment 87 (2027); IRS Rev. Proc. 2025-32 / 2026-35. Estimate only — not tax advice.', 578, 18, 400, '#93a4bd');
     ctx.fillStyle = '#60a5fa'; ctx.font = '700 19px Arial, sans-serif';
-    ctx.fillText('looda0608-art.github.io/ca-co-amt-calc/', 56, 636);
+    ctx.fillText('loodatools.com/ca-co-amt-calc/', 56, 636);
     return cv;
   }
 
