@@ -48,6 +48,10 @@ input[type=number]:focus,select:focus{outline:2px solid var(--acc-2);outline-off
 .mt{margin-top:20px}
 .hidden{display:none!important}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
+.presetbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:26px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--bd);border-radius:14px}
+.presetbar-label{font-size:12.8px;font-weight:700;color:var(--acc);white-space:nowrap}
+.presetbar .presets{flex:1 1 auto}
+.presetbar + h2{margin-top:14px}
 .actions{display:flex;align-items:center;gap:12px;margin:14px 0 0;flex-wrap:wrap}
 .btn{font-family:inherit;font-size:13.5px;font-weight:700;border-radius:10px;border:1px solid var(--bd-2);background:var(--panel-2);color:var(--tx);padding:9px 13px;cursor:pointer}
 .btn:hover{border-color:var(--acc)}
