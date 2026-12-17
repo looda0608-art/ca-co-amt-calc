@@ -29,7 +29,9 @@
       stateIncomeTax: num('#stateIncomeTax'),
       propertyTax: num('#propertyTax'),
       mortgageInterest: num('#mortgageInterest'),
-      charity: num('#charity')
+      charity: num('#charity'),
+      disposition: $('#disposition').value,
+      priorAmtCredit: num('#priorAmtCredit')
     };
   }
 
@@ -45,6 +47,8 @@
     $('#propertyTax').value = o.propertyTax;
     $('#mortgageInterest').value = o.mortgageInterest;
     $('#charity').value = o.charity;
+    $('#disposition').value = o.disposition || 'hold';
+    $('#priorAmtCredit').value = o.priorAmtCredit || 0;
   }
 
   function toQuery(o) {
@@ -53,6 +57,7 @@
     p.set('sh', o.shares); p.set('fmv', o.fmv); p.set('k', o.strike);
     p.set('ded', o.deduction); p.set('sit', o.stateIncomeTax); p.set('pt', o.propertyTax);
     p.set('mi', o.mortgageInterest); p.set('ch', o.charity);
+    p.set('dsp', o.disposition || 'hold'); p.set('mcr', o.priorAmtCredit || 0);
     return p.toString();
   }
 
@@ -65,6 +70,7 @@
     o.shares = n('sh', o.shares); o.fmv = n('fmv', o.fmv); o.strike = n('k', o.strike);
     o.deduction = q.get('ded') || o.deduction; o.stateIncomeTax = n('sit', o.stateIncomeTax);
     o.propertyTax = n('pt', o.propertyTax); o.mortgageInterest = n('mi', o.mortgageInterest); o.charity = n('ch', o.charity);
+    o.disposition = q.get('dsp') || o.disposition; o.priorAmtCredit = n('mcr', o.priorAmtCredit);
     return o;
   }
 
@@ -81,8 +87,17 @@
     var stateHit = ca > 0.5 || co > 0.5;
     var safeBoth = r.safe.both;
     var over = inp.spread - safeBoth;
+    var same = inp.disposition === 'sameYear';
 
-    if (stateHit) {
+    if (same) {
+      var d = r.disposition;
+      v.classList.add(fed > 0.5 || ca > 0.5 || co > 0.5 ? 'warn' : 'good');
+      big = 'Same-year sale: no ISO AMT on ' + fmt(inp.spread) + ' of spread — it is wages instead';
+      sub = 'Because the shares are sold in the calendar year of exercise the spread is a disqualifying disposition: ' +
+        'no AMT adjustment (IRC §56(b)(3)), so California, Colorado and federal AMT on it are $0. It becomes ordinary income, ' +
+        'which adds about ' + fmt(d.regularTaxDelta.fed) + ' of federal income tax and ' + fmt(d.regularTaxDelta.ca) + ' of California tax this year — against ' +
+        fmt(d.amtIfHeld.fed) + ' federal and ' + fmt(d.amtIfHeld.ca) + ' California AMT if you had held past December 31, and that AMT would have come back later as a credit.';
+    } else if (stateHit) {
       v.classList.add('bad');
       big = 'ISO spread ' + fmt(inp.spread) + ' triggers AMT — CA ' + fmt(ca) + ' · CO ' + fmt(co) + ' · Federal ' + fmt(fed);
       sub = 'A California resident would owe ' + fmt(r.land.fedPlusCa) + ' (CA AMT + federal AMT); a Colorado resident ' + fmt(r.land.fedPlusCo) +
@@ -115,7 +130,9 @@
       { k: 'California AMT (Schedule P)', v: fmt(ca), c: cls(ca), s: 'TMT ' + fmt(r.ca.tmt) + ' − regular tax ' + fmt(r.ca.regularTax) + (ca > 0.5 ? ' · Form 540 line 61' : ' · none') },
       { k: 'Colorado AMT (DR 0104AMT)', v: fmt(co), c: cls(co), s: '3.47% × ' + fmt(r.co.amti) + ' − normal tax ' + fmt(r.co.normalTax) + (co > 0.5 ? ' · DR 0104 line 8' : ' · none') },
       { k: 'Federal AMT (Form 6251)', v: fmt(fed), c: cls(fed), s: 'TMT ' + fmt(r.fed.tmt) + ' − regular tax ' + fmt(r.fed.regularTax) },
-      { k: 'Federal-safe ISO spread', v: fmt(r.safe.fed.safe), c: '', s: 'CA-safe ' + fmt(r.safe.ca.safe) + ' · CO-safe ' + fmt(r.safe.co.safe) }
+      same
+        ? { k: 'Spread taxed as wages', v: fmt(inp.spread), c: 'neg', s: '+ ' + fmt(r.disposition.regularTaxDelta.fed) + ' federal · + ' + fmt(r.disposition.regularTaxDelta.ca) + ' CA' }
+        : { k: 'Federal-safe ISO spread', v: fmt(r.safe.fed.safe), c: '', s: 'CA-safe ' + fmt(r.safe.ca.safe) + ' · CO-safe ' + fmt(r.safe.co.safe) }
     ];
     $('#statGrid').innerHTML = stats.map(function (s) {
       return '<div class="stat ' + s.c + '"><div class="k">' + s.k + '</div><div class="v">' + s.v + '</div><div class="s">' + s.s + '</div></div>';
@@ -141,12 +158,43 @@
         'Beyond a limit, each extra $1,000 of spread adds about ' + fmt(r.per1000.fed) + '–' + fmt(r.per1000.fed28) + ' federally, ' + fmt(r.per1000.ca) +
         ' in California and ' + fmt2(r.per1000.co) + ' in Colorado.';
     }
-    $('#safeBox').innerHTML = '<div class="esc-title">Safe ISO exercise limit — largest ISO spread that keeps AMT at $0</div>' +
-      '<div class="esc-grid">' +
-      safeCol('California alone (Schedule P (540))', r.safe.ca, r.safe.caShares) +
-      safeCol('Colorado alone (DR 0104AMT)', r.safe.co, r.safe.coShares) +
-      safeCol('Federal (Form 6251)', r.safe.fed, r.safe.fedShares) +
-      '</div><p class="esc-note">' + esc(note) + '</p>';
+    $('#safeBox').innerHTML = same
+      ? '<div class="esc-title">Same-year sale — there is no AMT adjustment to limit</div>' +
+        '<p class="esc-note">A disqualifying disposition inside the exercise year leaves AMT at $0 whatever the spread, ' +
+        'so the safe-exercise limit has nothing to do here. Switch the toggle back to “held past December 31” to see ' +
+        'the limit and the AMT that holding would trigger. What the sale does cost is ordinary income tax on the ' +
+        fmt(inp.spread) + ' spread.</p>'
+      : '<div class="esc-title">Safe ISO exercise limit — largest ISO spread that keeps AMT at $0</div>' +
+        '<div class="esc-grid">' +
+        safeCol('California alone (Schedule P (540))', r.safe.ca, r.safe.caShares) +
+        safeCol('Colorado alone (DR 0104AMT)', r.safe.co, r.safe.coShares) +
+        safeCol('Federal (Form 6251)', r.safe.fed, r.safe.fedShares) +
+        '</div><p class="esc-note">' + esc(note) + '</p>';
+
+    /* same-year sale and the minimum tax credit */
+    var dsp = r.disposition, m = r.mtc;
+    $('#dispoNote').textContent = same
+      ? 'A disqualifying disposition in the exercise year takes the spread out of AMTI (IRC §56(b)(3)) and puts it into wages. The federal minimum tax credit you built up in earlier AMT years becomes usable to the extent this year\u2019s regular tax exceeds the tentative minimum tax (Form 8801).'
+      : 'If you sell the shares in the same calendar year the spread leaves AMTI and becomes ordinary income. Any minimum tax credit from earlier AMT years is claimed on Form 8801, limited to the amount by which this year\u2019s regular tax exceeds the tentative minimum tax.';
+    $('#dispoBody').innerHTML = (same ? [
+      ['AMT if the shares had been held past December 31', fmt(d.amtIfHeld.ca), fmt(d.amtIfHeld.co), fmt(d.amtIfHeld.fed)],
+      ['AMT with the same-year sale (this calculation)', fmt(ca), fmt(co), fmt(fed)],
+      ['Ordinary income tax the spread adds instead', fmt(d.regularTaxDelta.ca), fmt(d.regularTaxDelta.co), fmt(d.regularTaxDelta.fed)]
+    ] : [
+      ['AMT on the shares held past December 31 (this calculation)', fmt(ca), fmt(co), fmt(fed)],
+      ['AMT if the shares were sold in the same calendar year', '$0', '$0', '$0']
+    ]).map(function (row) {
+      return '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] + '</td><td>' + row[3] + '</td></tr>';
+    }).join('');
+    $('#mtcBody').innerHTML = [
+      ['Credit carried in from earlier AMT years <span class="dim">(Form 8801 line 12)</span>', fmt(m.carryIn)],
+      ['Usable this year — regular tax ' + fmt(m.regularTax) + ' over TMT ' + fmt(m.tmt), fmt(m.limit)],
+      ['Credit claimed this year', fmt(m.used)],
+      ['Carried forward to next year', fmt(m.carryOut)],
+      ['This year\u2019s federal AMT, which becomes next year\u2019s credit', fmt(m.newFromThisYear)]
+    ].map(function (row, i) {
+      return '<tr' + (i === 2 && m.used > 0.5 ? ' class="hl"' : '') + '><td>' + row[0] + '</td><td>' + row[1] + '</td></tr>';
+    }).join('');
 
     /* compare table */
     var rows = [
@@ -154,14 +202,15 @@
       ['Regular taxable income', fmt(r.ca.taxableIncome), fmt(r.co.taxableIncome), fmt(r.fed.taxableIncome), ''],
       ['Regular tax before credits', fmt(r.ca.regularTax), fmt(r.co.normalTax), fmt(r.fed.regularTax), ''],
       ['Deduction used', fmt(r.ca.deduction) + (r.ca.itemizes ? ' (itemized)' : ' (standard)'), fmt(r.fed.deduction) + ' + ' + fmt(r.co.stateAddback + r.co.fedDedAddback) + ' CO addback', fmt(r.fed.deduction) + (r.fed.itemizes ? ' (itemized)' : ' (standard)'), ''],
-      ['ISO spread added to AMTI', fmt(inp.spread), fmt(inp.spread), fmt(inp.spread), ''],
+      ['ISO spread added to AMTI', same ? '—' : fmt(inp.spread), same ? '—' : fmt(inp.spread), same ? '—' : fmt(inp.spread), ''],
+      ['ISO spread taxed as ordinary income', same ? fmt(inp.spread) : '—', same ? fmt(inp.spread) : '—', same ? fmt(inp.spread) : '—', ''],
       ['AMTI add-backs (deduction / SALT)', fmt(r.ca.deductionAddback), fmt(r.co.fedDedAddback), fmt(r.fed.itemizes ? r.fed.saltDeductible : 0), ''],
       ['AMTI before exemption', fmt(r.ca.amti), fmt(r.fed.amti + r.co.fedDedAddback), fmt(r.fed.amti), ''],
       ['Exemption', fmt(r.ca.exemption), fmt(r.fed.exemption), fmt(r.fed.exemption), ''],
       ['AMTI over exemption (TMT base)', fmt(r.ca.base), fmt(r.co.amti), fmt(r.fed.base), ''],
       ['Tentative minimum tax', fmt(r.ca.tmt), fmt(r.co.tmt), fmt(r.fed.tmt), ''],
       ['AMT (TMT − regular tax)', fmt(r.ca.amt), fmt(r.co.amt), fmt(r.fed.amt), 'hl'],
-      ['Safe ISO spread', fmt(r.safe.ca.safe), fmt(r.safe.co.safe), fmt(r.safe.fed.safe), 'win']
+      ['Safe ISO spread', same ? '—' : fmt(r.safe.ca.safe), same ? '—' : fmt(r.safe.co.safe), same ? '—' : fmt(r.safe.fed.safe), 'win']
     ];
     $('#compareBody').innerHTML = rows.map(function (row) {
       return '<tr class="' + row[4] + '"><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] + '</td><td>' + row[3] + '</td></tr>';
@@ -239,7 +288,11 @@
       return '<div class="whycard"><div class="t">' + c[0] + '</div><div class="d">' + c[1] + '</div></div>';
     }).join('');
 
-    $('#callout').innerHTML = (ca > 0.5 || co > 0.5 || fed > 0.5)
+    $('#callout').innerHTML = same
+      ? '<strong>Bottom line:</strong> selling in the exercise year zeroes the ISO AMT (' + fmt(inp.spread) + ' of spread, CA $0 · CO $0 · federal $0), but the spread is then wages: about ' +
+        fmt(r.disposition.regularTaxDelta.fed) + ' federal and ' + fmt(r.disposition.regularTaxDelta.ca) + ' California income tax. Holding instead triggers ' +
+        fmt(r.disposition.amtIfHeld.fed) + ' federal and ' + fmt(r.disposition.amtIfHeld.ca) + ' California AMT, which returns later as a minimum tax credit (Form 8801) — the credit is why holding is not simply the worse choice.'
+      : (ca > 0.5 || co > 0.5 || fed > 0.5)
       ? '<strong>Bottom line:</strong> at a ' + fmt(inp.spread) + ' ISO spread you would prepay ' + fmt(r.land.fedPlusCa) + ' as a California resident (CA ' + fmt(ca) + ' + federal ' + fmt(fed) +
         ') or ' + fmt(r.land.fedPlusCo) + ' as a Colorado resident (CO ' + fmt(co) + ' + federal ' + fmt(fed) + '), before any AMT credit. Exercising at or below ' + fmt(r.safe.fed.safe) +
         ' of spread keeps all three AMTs at $0.'
@@ -255,7 +308,14 @@
     L.push('California AMT: ' + fmt(r.ca.amt) + '  (AMTI ' + fmt(r.ca.amti) + ', exemption ' + fmt(r.ca.exemption) + ', TMT ' + fmt(r.ca.tmt) + ' − regular tax ' + fmt(r.ca.regularTax) + ')');
     L.push('Colorado AMT: ' + fmt(r.co.amt) + '  (CO AMTI ' + fmt(r.co.amti) + ', TMT ' + fmt(r.co.tmt) + ' − normal tax ' + fmt(r.co.normalTax) + ')');
     L.push('Federal AMT: ' + fmt(r.fed.amt) + '  (AMTI ' + fmt(r.fed.amti) + ', exemption ' + fmt(r.fed.exemption) + ', TMT ' + fmt(r.fed.tmt) + ' − regular tax ' + fmt(r.fed.regularTax) + ')');
-    L.push('Safe ISO spread: federal ' + fmt(r.safe.fed.safe) + ' · California ' + fmt(r.safe.ca.safe) + ' · Colorado ' + fmt(r.safe.co.safe));
+    if (r.safe.applicable) {
+      L.push('Safe ISO spread: federal ' + fmt(r.safe.fed.safe) + ' · California ' + fmt(r.safe.ca.safe) + ' · Colorado ' + fmt(r.safe.co.safe));
+    } else {
+      L.push('Same-year sale (disqualifying disposition): no AMT adjustment — spread taxed as wages (+' +
+        fmt(r.disposition.regularTaxDelta.fed) + ' federal, +' + fmt(r.disposition.regularTaxDelta.ca) + ' CA income tax); AMT if held would be federal ' +
+        fmt(r.disposition.amtIfHeld.fed) + ' · CA ' + fmt(r.disposition.amtIfHeld.ca) + ' · CO ' + fmt(r.disposition.amtIfHeld.co));
+    }
+    L.push('Minimum tax credit: ' + fmt(r.mtc.carryIn) + ' carried in · ' + fmt(r.mtc.used) + ' used this year · ' + fmt(r.mtc.carryOut) + ' carried forward');
     L.push('Combined if California resident: ' + fmt(r.land.fedPlusCa) + ' · if Colorado resident: ' + fmt(r.land.fedPlusCo));
     L.push('Estimate only, not tax advice · ' + location.origin + '/ca-co-amt-calc/');
     return L.join('\n');
@@ -326,7 +386,9 @@
       ctx.font = (weight || 400) + ' ' + s + 'px Arial, sans-serif';
       ctx.fillText(text, 56, y);
     }
-    line('Safe ISO spread (AMT = $0):  federal ' + fmt(r.safe.fed.safe) + '  ·  California ' + fmt(r.safe.ca.safe) + '  ·  Colorado ' + fmt(r.safe.co.safe), 468, 21, 700, '#e7eef8');
+    line(r.safe.applicable
+      ? 'Safe ISO spread (AMT = $0):  federal ' + fmt(r.safe.fed.safe) + '  ·  California ' + fmt(r.safe.ca.safe) + '  ·  Colorado ' + fmt(r.safe.co.safe)
+      : 'Same-year sale: no AMT adjustment · spread is wages (+' + fmt(r.disposition.regularTaxDelta.fed) + ' fed, +' + fmt(r.disposition.regularTaxDelta.ca) + ' CA)', 468, 21, 700, '#e7eef8');
     line('Combined if California resident: ' + fmt(r.land.fedPlusCa) + ' · if Colorado resident: ' + fmt(r.land.fedPlusCo) + ' · beyond the limit: +' + fmt(r.per1000.fed) + '–' + fmt(r.per1000.fed28) + ' fed / +' + fmt(r.per1000.ca) + ' CA / +' + fmt2(r.per1000.co) + ' CO per $1,000', 506, 18, 400, '#93a4bd');
     line('CA: 7% of AMTI over the exemption − regular CA tax (Schedule P (540) lines 22–26).  CO: 3.47% of CO AMTI (federal Form 6251 line 6 + CO additions) − CO normal tax (DR 0104AMT).', 544, 18, 400, '#93a4bd');
     line('2026–2027: FTB Schedule P (540) & 2026 indexing; Colorado DR 0104AMT & Amendment 87 (2027); IRS Rev. Proc. 2025-32 / 2026-35. Estimate only — not tax advice.', 578, 18, 400, '#93a4bd');

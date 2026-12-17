@@ -207,7 +207,9 @@
       stateIncomeTax: 12000,
       propertyTax: 8000,
       mortgageInterest: 0,
-      charity: 0
+      charity: 0,
+      disposition: 'hold',
+      priorAmtCredit: 0
     };
   }
 
@@ -217,6 +219,11 @@
     o.year = Number(o.year) === 2027 ? 2027 : 2026;
     if (STATUSES.indexOf(o.status) < 0) o.status = 'single';
     o.deduction = o.deduction === 'itemized' ? 'itemized' : 'standard';
+    /* IRC §56(b)(3): the ISO spread is an AMT adjustment only for stock held past
+       the end of the exercise year. Sold in the same calendar year, the disposition
+       is disqualifying and the spread is ordinary compensation income instead. */
+    o.disposition = o.disposition === 'sameYear' ? 'sameYear' : 'hold';
+    o.priorAmtCredit = clamp0(num(o.priorAmtCredit));
     o.ordinaryIncome = clamp0(num(o.ordinaryIncome));
     o.shares = clamp0(num(o.shares));
     o.fmv = clamp0(num(o.fmv));
@@ -232,7 +239,9 @@
   /* ------------------------------------------------------------ analysis */
   function analyzeCore(o, isoSpread) {
     var year = o.year, st = o.status;
-    var agi = o.ordinaryIncome;
+    var sameYear = o.disposition === 'sameYear';
+    var amtSpread = sameYear ? 0 : isoSpread;
+    var agi = o.ordinaryIncome + (sameYear ? isoSpread : 0);
 
     /* ---- Federal regular tax + deduction -------------------------------- */
     var fedStd = FED[year].std[st];
@@ -248,8 +257,8 @@
 
     /* ---- Federal AMT ---------------------------------------------------- */
     var saltDeducted = fedItemizes ? saltDeductible : 0;
-    var fedAMTIBase = fedTI + saltDeducted;           /* without ISO spread */
-    var fedAMTI = fedAMTIBase + isoSpread;
+    var fedAMTIBase = fedTI + saltDeducted;           /* without the AMT adjustment */
+    var fedAMTI = fedAMTIBase + amtSpread;
     var fedExempt = fedExemption(fedAMTI, year, st);
     var fedAMTBase = Math.max(0, fedAMTI - fedExempt);
     var fedTMT = fedAMTTax(fedAMTBase, year, st);
@@ -276,8 +285,8 @@
     }
     var caTI = Math.max(0, agi - caDeduction);
     var caRegTax = caRegularTax(caTI, year, st);
-    var caAMTIBase = caTI + caDeductionAddback;       /* without ISO spread */
-    var caAMTI = caAMTIBase + isoSpread;
+    var caAMTIBase = caTI + caDeductionAddback;       /* without the AMT adjustment */
+    var caAMTI = caAMTIBase + amtSpread;
     var caExempt = caExemption(caAMTI, year, st);
     var caAMTBase = Math.max(0, caAMTI - caExempt);
     var caTMT = CA[year].rate * caAMTBase;
@@ -304,8 +313,19 @@
     var coTMT = coY.amtRate * coAMTI;
     var coAMT = Math.max(0, coTMT - coNormal);
 
+    /* minimum tax credit (federal Form 8801): usable only up to the amount by
+       which the regular tax exceeds the tentative minimum tax this year */
+    var mtcCarryIn = o.priorAmtCredit || 0;
+    var mtcLimit = Math.max(0, fedRegularTax - fedTMT);
+    var mtcUsed = Math.min(mtcCarryIn, mtcLimit);
+
     return {
-      year: year, status: st, spread: isoSpread, agi: agi,
+      year: year, status: st, spread: isoSpread, amtSpread: amtSpread, agi: agi,
+      disposition: { sameYear: sameYear, code: o.disposition, ordinarySpread: sameYear ? isoSpread : 0 },
+      mtc: {
+        carryIn: mtcCarryIn, limit: mtcLimit, used: mtcUsed, carryOut: mtcCarryIn - mtcUsed,
+        newFromThisYear: fedAMT, regularTax: fedRegularTax, tmt: fedTMT
+      },
       fed: {
         std: fedStd, itemizedRaw: fedItemizedRaw, saltPaid: saltPaid, saltCap: saltCap,
         saltDeductible: saltDeductible, itemizes: fedItemizes, deduction: fedDeduction,
@@ -352,6 +372,7 @@
     var o = inp && inp.spread !== undefined ? inp : finalize(inp);
     var iso = o.spread;
     var r = analyzeCore(o, iso);
+    var sameYear = o.disposition === 'sameYear';
 
     /* Safe ISO spread by jurisdiction (all other numbers fixed) */
     var caBase = r.ca.amtiBase, caReg = r.ca.regularTax;
@@ -379,6 +400,22 @@
       return Math.max(0, tmt - coNormal);
     });
 
+    if (sameYear) {
+      /* What the same-year sale costs instead of AMT, and what holding would have cost */
+      var oHold = {};
+      for (var k in o) oHold[k] = o[k];
+      oHold.disposition = 'hold';
+      var held = analyzeCore(oHold, iso);
+      var none = analyzeCore(oHold, 0);
+      r.disposition.amtIfHeld = { ca: held.ca.amt, co: held.co.amt, fed: held.fed.amt };
+      r.disposition.regularTaxDelta = {
+        ca: r.ca.regularTax - none.ca.regularTax,
+        fed: r.fed.regularTax - none.fed.regularTax,
+        co: r.co.normalTax - none.co.normalTax
+      };
+      r.disposition.mtcIfHeld = held.mtc;
+    }
+
     /* Every extra $1,000 of spread beyond the limit: marginal AMT bite */
     var per1000 = {
       ca: CA[o.year].rate * 1000,
@@ -393,7 +430,15 @@
     /* Spread per share (for "shares you can exercise" read-out) */
     var perShare = Math.max(0, o.fmv - o.strike);
 
+    if (sameYear) {
+      /* no AMT adjustment to limit: every dollar of spread is ordinary income */
+      caSafe = { safe: 0, alreadyInAMT: false, amtAtZero: 0, notApplicable: true };
+      coSafe = { safe: 0, alreadyInAMT: false, amtAtZero: 0, notApplicable: true };
+      fedSafe = { safe: 0, alreadyInAMT: false, amtAtZero: 0, notApplicable: true };
+    }
+
     r.safe = {
+      applicable: !sameYear,
       ca: caSafe, co: coSafe, fed: fedSafe, perShare: perShare,
       caShares: perShare > 0 ? Math.floor(caSafe.safe / perShare) : 0,
       coShares: perShare > 0 ? Math.floor(coSafe.safe / perShare) : 0,
