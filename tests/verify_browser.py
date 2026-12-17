@@ -147,6 +147,35 @@ def main():
             check("no overflow at 1280", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
                   page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]"))
 
+            # --- v2 surface: California credit, badge, update log, sticky bar
+            check("v2 badge in the hero", "v2" in page.inner_text(".hero-meta"), page.inner_text(".hero-meta")[:80])
+            check("update log present", page.locator(".updatelog").count() == 1)
+            check("dateModified is 2026-12-17",
+                  "2026-12-17" in (page.evaluate("document.querySelector('script[type=\"application/ld+json\"]').textContent") or ""))
+            check("CA credit input present", page.locator("#priorCaCredit").count() == 1)
+            check("CA credit table filled", "FTB 3510" in page.inner_text("#caMtcBody"),
+                  page.inner_text("#caMtcBody")[:160])
+            check("two credit accounts kept apart", "separate" in page.inner_text("#caMtcNote").lower(),
+                  page.inner_text("#caMtcNote")[:160])
+            check("sticky bar hidden on desktop", page.locator("#stickyVerdict").is_hidden())
+
+            page.fill("#priorCaCredit", "50000")
+            page.wait_for_timeout(300)
+            cacc = json.loads(ctx.eval("JSON.stringify(" + scen(",priorCaCredit:50000") + ")"))
+            ca_tbl = page.inner_text("#caMtcBody")
+            check("CA credit carry-in shown", fmt(50000) in ca_tbl, ca_tbl)
+            check("CA credit unusable in an AMT year", fmt(cacc["ca"]["mtc"]["carryOut"]) in ca_tbl, ca_tbl)
+            page.select_option("#disposition", "sameYear")
+            page.wait_for_timeout(300)
+            cacc2 = json.loads(ctx.eval("JSON.stringify(" + scen(",disposition:'sameYear',priorCaCredit:50000") + ")"))
+            ca_tbl2 = page.inner_text("#caMtcBody")
+            check("CA credit used in the sale year", fmt(cacc2["ca"]["mtc"]["used"]) in ca_tbl2, ca_tbl2)
+            check("CA credit separate from the federal credit",
+                  fmt(cacc2["ca"]["mtc"]["used"]) != fmt(cacc2["mtc"]["used"]))
+            page.fill("#priorCaCredit", "0")
+            page.select_option("#disposition", "hold")
+            page.wait_for_timeout(300)
+
             page.set_viewport_size({"width": 390, "height": 844})
             page.goto(BASE + "/", wait_until="load")
             page.wait_for_timeout(500)
@@ -177,6 +206,33 @@ def main():
             page.wait_for_timeout(300)
             check("same-year toggle works on mobile", "Same-year" in page.inner_text("#verdictBig"))
             page.screenshot(path=os.path.join(SHOTS, "mobile-same.png"), full_page=True)
+
+            # --- mobile sticky verdict bar
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(400)
+            check("sticky verdict visible on mobile", page.is_visible("#stickyVerdict"))
+            check("sticky text mirrors the verdict", page.inner_text("#stickyText").strip() not in ("", "—"),
+                  page.inner_text("#stickyText"))
+            page.screenshot(path=os.path.join(SHOTS, "mobile-sticky.png"))
+            page.click("#stickyBtn")
+            page.wait_for_timeout(1500)
+            check("sticky bar scrolls to the result",
+                  page.evaluate("document.querySelector('#results').getBoundingClientRect().top < window.innerHeight * 0.6"))
+            check("sticky bar hides once the verdict is on screen", page.locator("#stickyVerdict").is_hidden())
+            check("no sideways scroll with the sticky bar",
+                  page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
+                  page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]"))
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            page.wait_for_timeout(300)
+            check("sticky bar does not cover the footer links",
+                  page.evaluate("""() => {
+                    const f = document.querySelector('footer.site a');
+                    if (!f) return true;
+                    const r = f.getBoundingClientRect();
+                    const bar = document.querySelector('#stickyVerdict').getBoundingClientRect();
+                    window.scrollTo(0, document.body.scrollHeight);
+                    return r.bottom < bar.top + 1 || !document.querySelector('#stickyVerdict').checkVisibility();
+                  }"""))
             browser.close()
     finally:
         httpd.shutdown()

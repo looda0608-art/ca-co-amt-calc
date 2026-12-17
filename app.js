@@ -31,7 +31,8 @@
       mortgageInterest: num('#mortgageInterest'),
       charity: num('#charity'),
       disposition: $('#disposition').value,
-      priorAmtCredit: num('#priorAmtCredit')
+      priorAmtCredit: num('#priorAmtCredit'),
+      priorCaCredit: num('#priorCaCredit')
     };
   }
 
@@ -49,6 +50,7 @@
     $('#charity').value = o.charity;
     $('#disposition').value = o.disposition || 'hold';
     $('#priorAmtCredit').value = o.priorAmtCredit || 0;
+    if ($('#priorCaCredit')) $('#priorCaCredit').value = o.priorCaCredit || 0;
   }
 
   function toQuery(o) {
@@ -58,6 +60,7 @@
     p.set('ded', o.deduction); p.set('sit', o.stateIncomeTax); p.set('pt', o.propertyTax);
     p.set('mi', o.mortgageInterest); p.set('ch', o.charity);
     p.set('dsp', o.disposition || 'hold'); p.set('mcr', o.priorAmtCredit || 0);
+    p.set('mcc', o.priorCaCredit || 0);
     return p.toString();
   }
 
@@ -71,6 +74,7 @@
     o.deduction = q.get('ded') || o.deduction; o.stateIncomeTax = n('sit', o.stateIncomeTax);
     o.propertyTax = n('pt', o.propertyTax); o.mortgageInterest = n('mi', o.mortgageInterest); o.charity = n('ch', o.charity);
     o.disposition = q.get('dsp') || o.disposition; o.priorAmtCredit = n('mcr', o.priorAmtCredit);
+    o.priorCaCredit = n('mcc', o.priorCaCredit || 0);
     return o;
   }
 
@@ -124,6 +128,16 @@
     }
     $('#verdictBig').textContent = big;
     $('#verdictSub').textContent = sub;
+
+    /* one-line answer for the mobile sticky bar */
+    var sv = $('#stickyText');
+    if (sv) {
+      sv.textContent = same
+        ? 'Same-year sale — $0 state and federal AMT, ' + fmt(inp.spread) + ' taxed as wages'
+        : (ca > 0.5 || co > 0.5 || fed > 0.5)
+          ? 'AMT — CA ' + fmt(ca) + ' · CO ' + fmt(co) + ' · Fed ' + fmt(fed)
+          : 'No AMT — ' + fmt(Math.max(0, safeBoth - inp.spread)) + ' of spread room left';
+    }
 
     /* stat grid */
     var stats = [
@@ -195,6 +209,25 @@
     ].map(function (row, i) {
       return '<tr' + (i === 2 && m.used > 0.5 ? ' class="hl"' : '') + '><td>' + row[0] + '</td><td>' + row[1] + '</td></tr>';
     }).join('');
+
+    /* California's own credit is a separate account (FTB 3510) — never netted
+       against the federal Form 8801 carryforward */
+    var cm = r.ca.mtc;
+    var caMtcRows = [
+      ['California credit carried in <span class="dim">(FTB 3510)</span>', fmt(cm.carryIn)],
+      ['Usable this year — CA regular tax ' + fmt(cm.regularTax) + ' over CA TMT ' + fmt(cm.tmt), fmt(cm.limit)],
+      ['California credit claimed this year <span class="dim">(Schedule P (540) line 32)</span>', fmt(cm.used)],
+      ['Carried forward to next California return', fmt(cm.carryOut)],
+      ['This year\u2019s California AMT, which becomes next year\u2019s CA credit', fmt(cm.newFromThisYear)]
+    ];
+    if ($('#caMtcBody')) {
+      $('#caMtcBody').innerHTML = caMtcRows.map(function (row, i) {
+        return '<tr' + (i === 2 && cm.used > 0.5 ? ' class="hl"' : '') + '><td>' + row[0] + '</td><td>' + row[1] + '</td></tr>';
+      }).join('');
+    }
+    if ($('#caMtcNote')) {
+      $('#caMtcNote').textContent = 'Two separate credit accounts: the federal Form 8801 carryforward offsets federal regular tax only, and the California FTB 3510 carryforward offsets California regular tax only. Paying federal AMT does not create California credit, and paying California AMT does not create federal credit — the two amounts are tracked independently even though both arise from the same ISO spread.';
+    }
 
     /* compare table */
     var rows = [
@@ -283,7 +316,11 @@
         'The AMT rate is still 3.47%, so Colorado AMT only bites when the federal AMT base is large relative to Colorado taxable income. California 2027 amounts are a placeholder (2026 indexed figures).']);
     }
     cards.push(['AMT credit & same-year sale', 'AMT paid on an ISO spread becomes a minimum tax credit later (federal Form 8801; California FTB 3510). ' +
-      'Selling the shares in the same calendar year (disqualifying disposition) removes the AMT adjustment altogether.']);
+      'The two credits are separate accounts: this year\u2019s federal AMT is ' + fmt(r.fed.amt) + ' and this year\u2019s California AMT is ' + fmt(r.ca.amt) +
+      ', and each can only offset the same government\u2019s regular tax. Selling the shares in the same calendar year (disqualifying disposition) removes the AMT adjustment altogether.']);
+    cards.push(['California part-year and nonresident apportionment', 'This calculator assumes a full-year California (or Colorado) resident. If you worked outside California between the grant date and the exercise date, ' +
+      'Schedule P (540NR) sources the ISO spread by California workdays ÷ total workdays over that window (FTB Pub. 1004; CCR §17951-5), so only that share reaches California AMTI — ' +
+      'the California column here overstates the state AMT for a part-year resident or a nonresident who exercised after leaving. Colorado apportions its AMT the same way on DR 0104AMT line 6.']);
     $('#why').innerHTML = cards.map(function (c) {
       return '<div class="whycard"><div class="t">' + c[0] + '</div><div class="d">' + c[1] + '</div></div>';
     }).join('');
@@ -316,6 +353,7 @@
         fmt(r.disposition.amtIfHeld.fed) + ' · CA ' + fmt(r.disposition.amtIfHeld.ca) + ' · CO ' + fmt(r.disposition.amtIfHeld.co));
     }
     L.push('Minimum tax credit: ' + fmt(r.mtc.carryIn) + ' carried in · ' + fmt(r.mtc.used) + ' used this year · ' + fmt(r.mtc.carryOut) + ' carried forward');
+    L.push('California credit (FTB 3510): ' + fmt(r.ca.mtc.carryIn) + ' carried in · ' + fmt(r.ca.mtc.used) + ' used · ' + fmt(r.ca.mtc.carryOut) + ' carried forward');
     L.push('Combined if California resident: ' + fmt(r.land.fedPlusCa) + ' · if Colorado resident: ' + fmt(r.land.fedPlusCo));
     L.push('Estimate only, not tax advice · ' + location.origin + '/ca-co-amt-calc/');
     return L.join('\n');
@@ -417,9 +455,29 @@
     if (sync !== false) syncUrl(raw);
   }
 
+  /* ----------------------------------------------------------- mobile sticky verdict */
+  function initSticky() {
+    var bar = $('#stickyVerdict'), target = $('#verdict'), btn = $('#stickyBtn');
+    if (!bar || !target) return;
+    document.body.classList.add('has-sticky');
+    function update() {
+      if (!window.matchMedia('(max-width:760px)').matches) { bar.hidden = true; return; }
+      var box = target.getBoundingClientRect();
+      var visible = box.top < window.innerHeight - 90 && box.bottom > 80;
+      bar.hidden = visible;
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    if (btn) btn.addEventListener('click', function () {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   function init() {
     applyInput(fromQuery());
     recalc(false);
+    initSticky();
     $$('#calculator input, #calculator select').forEach(function (el) {
       el.addEventListener('input', function () { recalc(); });
       el.addEventListener('change', function () { recalc(); });

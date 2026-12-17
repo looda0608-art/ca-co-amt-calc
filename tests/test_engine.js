@@ -64,10 +64,29 @@
   ok("a small credit is used in full", small.mtc.used, 1000);
   ok("nothing left to carry", small.mtc.carryOut, 0);
 
+  /* ------------------------------------ California credit (FTB 3510), separate */
+  var caHold = run({ priorCaCredit: 200000 });
+  ok("CA credit unused in a California AMT year", caHold.ca.mtc.limit, 0);
+  ok("CA credit carried forward in full", caHold.ca.mtc.carryOut, 200000);
+  ok("CA AMT earned this year becomes next year's CA credit", caHold.ca.mtc.newFromThisYear, 41171.14, 1);
+  ok("federal credit is untouched by the California carry-in", caHold.mtc.carryIn, 0);
+
+  var caSold = run({ disposition: "sameYear", priorCaCredit: 50000 });
+  ok("CA credit limit = CA regular tax − CA TMT", caSold.ca.mtc.limit, 22919.369, 0.02);
+  ok("CA credit used up to the limit", caSold.ca.mtc.used, 22919.369, 0.02);
+  ok("remaining CA credit carries forward", caSold.ca.mtc.carryOut, 27080.631, 0.02);
+  ok("no CA AMT in the sale year", caSold.ca.mtc.newFromThisYear, 0);
+
+  ok("unknown disposition defaults keep the CA credit at zero", E.defaults().priorCaCredit, 0);
+  ok("CA credit cannot go negative", E.finalize({ priorCaCredit: -900 }).priorCaCredit, 0);
+  ok("CA and federal credits are different accounts",
+    Math.abs(caSold.ca.mtc.used - caSold.mtc.used) > 1, true);
+
   /* ------------------------------------------------------------- finalize edges */
   ok("unknown disposition falls back to hold", E.finalize({ disposition: "xyz" }).disposition, "hold");
   ok("prior credit cannot go negative", E.finalize({ priorAmtCredit: -500 }).priorAmtCredit, 0);
   ok("defaults carry a zero credit", E.defaults().priorAmtCredit, 0);
+  ok("defaults carry a zero California credit", E.defaults().priorCaCredit, 0);
 
   var pass = 0, fails = [];
   tests.forEach(function (t) { if (t.pass) pass++; else fails.push(t); });

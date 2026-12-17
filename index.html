@@ -25,7 +25,7 @@
 <meta name="twitter:title" content="CA &amp; CO ISO AMT Calculator (2026): Safe Exercise Limit">
 <meta name="twitter:description" content="See whether an ISO exercise triggers California AMT (Schedule P (540)) or Colorado AMT (DR 0104AMT), how much, and the spread you can safely exercise.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070d17'/%3E%3Cpath d='M6 22 L12 15 L17 19 L26 8' stroke='%2360a5fa' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261217c">
+<link rel="stylesheet" href="style.css?v=20261217d">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -41,7 +41,7 @@
       "description": "Estimates California alternative minimum tax (Schedule P (540), 7% rate) and Colorado alternative minimum tax (DR 0104AMT, 3.47% rate) from an ISO exercise spread, state and local taxes (SALT), and a standard vs itemized deduction choice, and computes the maximum ISO spread that can be exercised without triggering AMT.",
       "isAccessibleForFree": true,
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-17",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "featureList": [
         "California AMT (Schedule P (540)): 7% rate, 2026 exemptions $95,902 / $127,872 / $63,932 with 25% phase-out",
@@ -101,6 +101,16 @@
           "@type": "Question",
           "name": "Do I get the AMT back later?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes, in part. AMT paid because of the ISO adjustment creates a minimum tax credit that can offset regular tax in later years (federal Form 8801; California form FTB 3510, Credit for Prior Year Alternative Minimum Tax) — typically after you sell the shares and the regular tax catches up. This calculator estimates the current-year AMT only and does not compute the credit carryforward." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the California AMT credit the same as the federal minimum tax credit?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. California AMT creates a California credit that can only offset California regular tax (FTB 3510); federal AMT creates a federal credit that can only offset federal regular tax (Form 8801). The two carryforwards are separate accounts with separate annual limits even when both arise from the same ISO spread, and neither amount can be moved to the other return. The calculator tracks both, side by side." }
+        },
+        {
+          "@type": "Question",
+          "name": "How does California tax an ISO spread for a part-year resident or nonresident?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Schedule P (540NR) sources the ISO spread like option compensation: California workdays from the grant date to the exercise date divided by total workdays over that period (FTB Pub. 1004; 18 CCR §17951-5). Only that share enters California AMTI, so a taxpayer who was granted the option in California and exercised after moving away puts a much smaller spread — and a smaller California AMT — on the California return than the full-year figures on this page. Colorado apportions its AMT the same way on DR 0104AMT line 6." }
         }
       ]
     }
@@ -137,6 +147,7 @@
     <p class="lede"><strong>Short answer:</strong> if you sell the ISO shares in the same calendar year, the spread is not an AMT item at all — it becomes ordinary wages, so California, Colorado and federal AMT on it are $0 (IRC §56(b)(3)). Holding past December 31 moves the spread into AMTI instead and prepays the tax as AMT, which returns later only as a minimum tax credit on Form 8801.</p>
     <p class="lede">Enter your salary, ISO exercise spread and deductions. The calculator builds your <strong>California AMTI</strong> (Schedule P (540)) and <strong>Colorado AMTI</strong> (DR 0104AMT), shows whether state AMT applies, estimates the tax, and finds the <strong>safe ISO exercise limit</strong> — the spread you can exercise before AMT starts, by state and federally.</p>
     <div class="hero-meta">
+      <span class="badge">2026-12-17 · v2</span>
       <span>✓ CA AMT rate 7.0% · 2026 exemption $95,902 / $127,872 / $63,932</span>
       <span>✓ CO AMT rate 3.47% · normal tax 4.4% (2026) → 3.7%–8.4% graduated (2027)</span>
       <span>✓ SALT / property-tax add-back · standard vs itemized comparison</span>
@@ -222,9 +233,14 @@
           <p class="hint">A same-year sale removes the AMT but turns the spread into ordinary wages, taxed at your marginal rate now rather than prepaid and carried as a credit.</p>
         </div>
         <div class="field">
-          <label for="priorAmtCredit">AMT credit carried in from earlier years <span class="dim">(Form 8801 line 12)</span></label>
+          <label for="priorAmtCredit">AMT credit carried in from earlier years <span class="dim">(federal Form 8801 line 12)</span></label>
           <div class="money"><span>$</span><input id="priorAmtCredit" type="number" min="0" step="500" value="0" inputmode="numeric"></div>
           <p class="hint">Federal minimum tax credit left over from an earlier ISO exercise year. Leave 0 if this is the first year.</p>
+        </div>
+        <div class="field">
+          <label for="priorCaCredit">California AMT credit carried in <span class="dim">(FTB 3510 — a separate account)</span></label>
+          <div class="money"><span>$</span><input id="priorCaCredit" type="number" min="0" step="500" value="0" inputmode="numeric"></div>
+          <p class="hint">California AMT from earlier years is creditable against California tax only. It is never the same number as your federal Form 8801 carryforward — enter it separately.</p>
         </div>
       </div>
 
@@ -294,6 +310,13 @@
         </table>
       </div>
       <p class="footnote">The credit is claimed only in a year whose regular tax exceeds the tentative minimum tax; whatever is left carries forward indefinitely. California runs its own version on Schedule P (540) lines 27–33 and FTB 3510.</p>
+      <h4 style="margin:18px 0 6px;font-size:15px">California minimum tax credit — FTB 3510 (separate from the federal credit)</h4>
+      <div class="tablewrap">
+        <table class="tbl" aria-label="California minimum tax credit">
+          <tbody id="caMtcBody"></tbody>
+        </table>
+      </div>
+      <p class="footnote" id="caMtcNote"></p>
     </div>
 
     <div class="card">
@@ -392,12 +415,12 @@
     </ol>
     <h3>Assumptions &amp; limits</h3>
     <ul class="limits">
-      <li>The model assumes one state of residence for the full year (part-year and nonresident apportionment is not modelled), CA AGI = federal AGI, no capital gains, no QBI deduction, no other AMT adjustments or preferences (depreciation, passive activities, private activity bond interest, etc.), and no credits.</li>
+      <li>The model assumes one state of residence for the full year — part-year and nonresident apportionment is not modelled. For a part-year California resident or a nonresident who worked outside California between grant and exercise, Schedule P (540NR) sources only the California workday share of the spread (FTB Pub. 1004; 18 CCR §17951-5), so the California figures here are an upper bound. Colorado apportions DR 0104AMT line 6 on the same principle. The model also assumes CA AGI = federal AGI, no capital gains, no QBI deduction, no other AMT adjustments or preferences (depreciation, passive activities, private activity bond interest, etc.), and no credits other than the two minimum tax credits entered above.</li>
       <li>Federal regular tax is computed from the §1(j)(2) rate tables on ordinary income; preferential capital-gain rates and the OBBBA 2/37 itemized-deduction limitation for 37%-bracket taxpayers are not modelled.</li>
       <li>The California regular tax is computed from the 2026 rate schedules (X / Y / Z). For taxable income of $100,000 or less the FTB tax table differs by a few dollars. The California itemized-deduction limitation is applied to the simplified itemized deductions entered (no medical, casualty or investment-interest adjustments).</li>
       <li>Colorado additions/subtractions not modelled: QBI addback (no QBI input), Colorado capital gain subtraction, pension/retirement subtractions, and the overtime-compensation addback (HB 25-1296) — if you claim the federal overtime deduction, add it to Colorado income.</li>
       <li>The 2027 California column reuses the 2026 FTB indexed amounts because the FTB has not yet published 2027 Schedule P figures; the 2027 Colorado graduated rates and the 2027 federal figures are official (Amendment 87; Rev. Proc. 2026-35).</li>
-      <li>The federal minimum tax credit is computed from the carryforward you enter and this year's regular tax minus tentative minimum tax (Form 8801 lines 12–21). California's own AMT credit (FTB 3510) is not computed, and neither is the effect of a sale price that differs from the FMV at exercise (that difference is a capital gain or loss on top of the ordinary spread). This is an educational estimate, not tax or legal advice — confirm with a CPA or tax adviser before exercising options.</li>
+      <li>The federal minimum tax credit is computed from the carryforward you enter and this year's regular tax minus tentative minimum tax (Form 8801 lines 12–21). California's own AMT credit (FTB 3510) is computed the same way from the California carryforward you enter and is kept in a separate table. Neither credit is netted against the other, and neither is the effect of a sale price that differs from the FMV at exercise (that difference is a capital gain or loss on top of the ordinary spread). This is an educational estimate, not tax or legal advice — confirm with a CPA or tax adviser before exercising options.</li>
     </ul>
   </section>
 
@@ -470,6 +493,14 @@
       <summary>When is the minimum tax credit usable?</summary>
       <p>Only in a year whose regular tax is higher than the tentative minimum tax. Form 8801 limits the credit to that excess, and whatever is not used carries forward indefinitely. That is why the credit usually becomes usable in the year you sell: the ISO adjustment leaves AMTI, the tentative minimum tax falls, and the regular tax on the same gain is higher than the AMT you prepaid.</p>
     </details>
+    <details>
+      <summary>Is the California AMT credit the same as the federal minimum tax credit?</summary>
+      <p>No. California AMT creates a California credit that can only offset California regular tax (FTB 3510); federal AMT creates a federal credit that can only offset federal regular tax (Form 8801). Both carry forward indefinitely and both are limited every year to the amount by which that government's regular tax exceeds its tentative minimum tax, but they are separate accounts. A year that pays $41,171 of California AMT and $178,498 of federal AMT adds those two amounts to two different carryforwards — it does not create a $219,669 credit anywhere. Enter each carryforward in its own field above; the two tables show the amount usable this year and what stays in each account.</p>
+    </details>
+    <details>
+      <summary>How does California tax an ISO spread for a part-year resident or nonresident?</summary>
+      <p>Like any option compensation: by the ratio of California workdays to total workdays between the grant date and the exercise date (FTB Pub. 1004, section on stock options; 18 CCR §17951-5). Weekends, holidays and vacation days are excluded from both counts and a remote workday is sourced where you physically worked. That share — not the full spread — goes on Schedule P (540NR) line 10, and Colorado apportions its AMT the same way on DR 0104AMT line 6. This page assumes a full-year resident of one state, so the California column overstates the state AMT if you moved in or out between grant and exercise. Keep calendars and travel records: the workday split is the number an auditor asks for.</p>
+    </details>
   </section>
 
   <section id="sources" class="sources card">
@@ -504,6 +535,22 @@
       <a href="https://loodatools.com/tax-harvest/">2026 US Tax-Loss Harvesting Calculator</a>
     </div>
   </section>
+
+  <details class="updatelog">
+    <summary>Update log — v2, 2026-12-17</summary>
+    <ul>
+      <li><strong>v2 · 2026-12-17</strong> — California minimum tax credit (FTB 3510) modeled as its own account with its own carry-in, annual limit and carryforward, shown beside the federal Form 8801 table; the two credits are never netted. Part-year and nonresident apportionment guidance added (FTB Pub. 1004 workday rule, Schedule P (540NR)), with an explicit upper-bound warning on the California column. Mobile sticky verdict bar added so the answer stays visible while you scroll the inputs.</li>
+      <li><strong>v1 · 2026-12-16</strong> — First release: California Schedule P (540) and Colorado DR 0104AMT side by side, safe ISO exercise limit, same-year disqualifying disposition toggle, federal minimum tax credit, 2026 FTB indexing and 2027 Amendment 87 graduated rates.</li>
+    </ul>
+  </details>
+
+  <div id="stickyVerdict" class="sticky-verdict" hidden>
+    <button type="button" id="stickyBtn" class="sticky-in" aria-label="Go to the full result">
+      <span class="sv-k">VERDICT</span>
+      <span class="sv-v" id="stickyText">—</span>
+      <span class="sv-go">Details ↓</span>
+    </button>
+  </div>
 
 </main>
 
@@ -592,7 +639,7 @@
   </div>
 </footer>
 
-<script src="engine.js?v=20261217b"></script>
-<script src="app.js?v=20261217b"></script>
+<script src="engine.js?v=20261217d"></script>
+<script src="app.js?v=20261217d"></script>
 </body>
 </html>

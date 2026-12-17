@@ -209,7 +209,8 @@
       mortgageInterest: 0,
       charity: 0,
       disposition: 'hold',
-      priorAmtCredit: 0
+      priorAmtCredit: 0,
+      priorCaCredit: 0
     };
   }
 
@@ -224,6 +225,7 @@
        is disqualifying and the spread is ordinary compensation income instead. */
     o.disposition = o.disposition === 'sameYear' ? 'sameYear' : 'hold';
     o.priorAmtCredit = clamp0(num(o.priorAmtCredit));
+    o.priorCaCredit = clamp0(num(o.priorCaCredit));
     o.ordinaryIncome = clamp0(num(o.ordinaryIncome));
     o.shares = clamp0(num(o.shares));
     o.fmv = clamp0(num(o.fmv));
@@ -319,12 +321,23 @@
     var mtcLimit = Math.max(0, fedRegularTax - fedTMT);
     var mtcUsed = Math.min(mtcCarryIn, mtcLimit);
 
+    /* California runs its own, separate minimum tax credit (FTB 3510). It is
+       earned on Schedule P (540) line 26 and can only offset California regular
+       tax; it never moves between the federal and California returns. */
+    var caMtcCarryIn = o.priorCaCredit || 0;
+    var caMtcLimit = Math.max(0, caRegTax - caTMT);
+    var caMtcUsed = Math.min(caMtcCarryIn, caMtcLimit);
+
     return {
       year: year, status: st, spread: isoSpread, amtSpread: amtSpread, agi: agi,
       disposition: { sameYear: sameYear, code: o.disposition, ordinarySpread: sameYear ? isoSpread : 0 },
       mtc: {
         carryIn: mtcCarryIn, limit: mtcLimit, used: mtcUsed, carryOut: mtcCarryIn - mtcUsed,
         newFromThisYear: fedAMT, regularTax: fedRegularTax, tmt: fedTMT
+      },
+      caMtc: {
+        carryIn: caMtcCarryIn, limit: caMtcLimit, used: caMtcUsed, carryOut: caMtcCarryIn - caMtcUsed,
+        newFromThisYear: caAMT, regularTax: caRegTax, tmt: caTMT
       },
       fed: {
         std: fedStd, itemizedRaw: fedItemizedRaw, saltPaid: saltPaid, saltCap: saltCap,
@@ -338,7 +351,9 @@
         lidReduction: caLidReduction, deduction: caDeduction, deductionAddback: caDeductionAddback,
         taxableIncome: caTI, regularTax: caRegTax,
         amti: caAMTI, amtiBase: caAMTIBase, exemption: caExempt, base: caAMTBase,
-        tmt: caTMT, amt: caAMT, published: CA[year].published
+        tmt: caTMT, amt: caAMT, published: CA[year].published,
+        mtc: { carryIn: caMtcCarryIn, limit: caMtcLimit, used: caMtcUsed,
+               carryOut: caMtcCarryIn - caMtcUsed, newFromThisYear: caAMT }
       },
       co: {
         stateAddback: coStateAddback, fedDedAddback: coFedDedAddback, deductionLimit: coDedLimit,
