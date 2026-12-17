@@ -16,3 +16,27 @@ Live: https://loodatools.com/ca-co-amt-calc/
 Not tax advice.
 
 Sources: FTB 2025 Schedule P (540) form & instructions; FTB Tax News Oct 2026 (2026 indexing, 2026 rate schedules X/Y/Z); FTB 2026 indexing memo (Sep 3, 2026); FTB 2025 Schedule CA (540) instructions; Cal. R&TC §17062; Colorado DR 0104AMT (2025); Colorado Individual Income Tax Guide (Jan 2026); DR 0104 line 2 / line 4 instructions; C.R.S. §39-22-105(1.5), §39-22-104(1.7)(c); Colorado Amendment 87 (2026); IRS Rev. Proc. 2025-32 & 2026-35; IRC §55(d), §164(b)(7).
+
+---
+
+## Live tool & hubs
+
+**https://loodatools.com/ca-co-amt-calc/** — free, no sign-up. Every calculation runs in your browser: the figures you type are never uploaded or stored on a server.
+
+Part of [LoodaTools](https://loodatools.com/) — free, browser-local calculators and file tools. [English hub](https://loodatools.com/en/) · [한국어 허브](https://loodatools.com/) · [About](https://loodatools.com/about.html) · [Privacy](https://loodatools.com/privacy.html)
+
+## Related calculators
+
+| Calculator | Live | What it pairs with |
+|---|---|---|
+| RSU / NSO / ESPP withholding gap | https://loodatools.com/rsu-withholding-gap/ | the federal withholding side of the same equity income |
+| CliffMap — every 2026 federal tax cliff | https://loodatools.com/cliffmap/ | the federal cliffs this state AMT starts from |
+| Tax-loss harvesting | https://loodatools.com/tax-harvest/ | absorb the gain an ISO sale creates |
+| Roth conversion + IRMAA optimizer | https://loodatools.com/roth-irmaa-optimizer/ | the same marginal-rate decision, on the retirement side |
+| Schedule 1-A + W-4 translator | https://loodatools.com/schedule-1a-w4/ | turn the extra tax into a per-paycheck W-4 amount |
+
+## Keywords
+
+**English:** California AMT calculator, Schedule P (540) AMT, Colorado DR 0104AMT calculator, ISO exercise AMT 2026, safe ISO exercise limit, AMTI calculator, state alternative minimum tax, FTB exemption phase-out, stock options state tax, no sign-up tax calculator
+
+**한국어:** 캘리포니아 AMT 계산기, 콜로라도 AMT, ISO 행사 대체최저세, 안전 행사 한도, 주 대체최저세 계산, 스톡옵션 세금, 무가입 계산기
