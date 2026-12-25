@@ -95,7 +95,9 @@ def recompute(i):
     fed_ded = item_raw if fed_itemizes else fed_std
     fed_ti = max(0.0, agi - fed_ded)
     fed_reg = bracket_tax(fed_ti, FED_BRACKETS[year][st])
-    fed_amti = fed_ti + (salt_ded if fed_itemizes else 0.0) + amt_spread
+    # Form 6251 line 2a: Schedule A taxes when itemizing, otherwise the standard deduction itself
+    fed_addback = salt_ded if fed_itemizes else fed_std
+    fed_amti = (agi - fed_ded) + fed_addback + amt_spread
     exempt = max(0.0, f["exempt"][st] - 0.50 * max(0.0, fed_amti - f["phase"][st]))
     tmt_base = max(0.0, fed_amti - exempt)
     fed_tmt = 0.26 * min(tmt_base, f["t28"][st]) + 0.28 * max(0.0, tmt_base - f["t28"][st])
@@ -110,14 +112,14 @@ def recompute(i):
         after = ca_raw - lid
         ca_itemizes = after > ca_std
         ca_ded = after if ca_itemizes else ca_std
-        ca_addback = (i["propertyTax"] + lid) if ca_itemizes else ca_std
+        ca_addback = (i["propertyTax"] - lid) if ca_itemizes else ca_std
     else:
         ca_itemizes = False
         ca_ded = ca_std
         ca_addback = ca_std
     ca_ti = max(0.0, agi - ca_ded)
     ca_reg = bracket_tax(ca_ti, CA_BRACKETS[ca_schedule(st)])
-    ca_amti = ca_ti + ca_addback + amt_spread
+    ca_amti = (agi - ca_ded) + ca_addback + amt_spread
     ca_ex = max(0.0, CA["exempt"][st] - 0.25 * max(0.0, ca_amti - CA["phase"][st]))
     ca_tmt = 0.07 * max(0.0, ca_amti - ca_ex)
     ca_amt = max(0.0, ca_tmt - ca_reg)
@@ -135,7 +137,10 @@ def recompute(i):
     else:
         co_normal = bracket_tax(co_ti, [(25000, .037), (100000, .042), (500000, .044),
                                         (750000, .074), (1000000, .079), (float("inf"), .084)])
-    co_amti = max(0.0, (fed_amti - exempt) + co_ded_add)
+    # DR 0104AMT line 2 excludes additions already made in federal AMTI (Form 6251 line 2a)
+    co_dup = max(0.0, salt_ded - co_state_add) if fed_itemizes else fed_std
+    co_amt_add = max(0.0, co_ded_add - co_dup)
+    co_amti = max(0.0, (fed_amti - exempt) + co_amt_add)
     co_amt = max(0.0, 0.0347 * co_amti - co_normal)
 
     # --- credits (Form 8801 / FTB 3510) ------------------------------------

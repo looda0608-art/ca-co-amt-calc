@@ -22,12 +22,12 @@
   /* ------------------------------------------------------------ the base case */
   var r = run({});
   ok("spread is shares × (FMV − strike)", r.spread, 600000);
-  ok("federal AMT on the held spread", r.fed.amt, 178498, 1);
+  ok("federal AMT on the held spread", r.fed.amt, 183006, 1);
   ok("California AMT on the held spread", r.ca.amt, 41171.14, 1);
-  ok("Colorado AMT on the held spread", r.co.amt, 18923.73, 1);
-  ok("federal-safe spread matches the published figure", r.safe.fed.safe, 46600, 2);
+  ok("Colorado AMT on the held spread", r.co.amt, 19482.4, 1);
+  ok("federal-safe spread matches the published figure", r.safe.fed.safe, 30500, 2);
   ok("California-safe spread matches the published figure", r.safe.ca.safe, 107742, 2);
-  ok("Colorado-safe spread matches the published figure", r.safe.co.safe, 144747, 2);
+  ok("Colorado-safe spread matches the published figure", r.safe.co.safe, 128647, 2);
   ok("safe limit applies when the shares are held", r.safe.applicable, true);
   ok("no credit carried in, nothing used", r.mtc.used, 0);
 
@@ -43,7 +43,7 @@
   ok("safe limit does not apply", s.safe.applicable, false);
   ok("regular federal tax rises with the spread", s.disposition.regularTaxDelta.fed, 211696.25, 1);
   ok("regular California tax rises with the spread", s.disposition.regularTaxDelta.ca, 64090.51, 1);
-  ok("holding would have cost 178,498 of federal AMT", s.disposition.amtIfHeld.fed, 178498, 1);
+  ok("holding would have cost 183,006 of federal AMT", s.disposition.amtIfHeld.fed, 183006, 1);
   ok("holding would have cost 41,171 of California AMT", s.disposition.amtIfHeld.ca, 41171.14, 1);
   ok("the sale costs more federal tax than the AMT it avoids",
     s.disposition.regularTaxDelta.fed > s.disposition.amtIfHeld.fed, true);
@@ -52,12 +52,12 @@
   var hold = run({ priorAmtCredit: 200000 });
   ok("credit unusable in an AMT year", hold.mtc.limit, 0);
   ok("credit all carried forward", hold.mtc.carryOut, 200000);
-  ok("this year's AMT becomes next year's credit", hold.mtc.newFromThisYear, 178498, 1);
+  ok("this year's AMT becomes next year's credit", hold.mtc.newFromThisYear, 183006, 1);
 
   var sold = run({ disposition: "sameYear", priorAmtCredit: 200000 });
-  ok("credit limit = regular tax − TMT", sold.mtc.limit, 33198.25, 1);
-  ok("credit used is capped by the limit", sold.mtc.used, 33198.25, 1);
-  ok("remainder carries forward", sold.mtc.carryOut, 166801.75, 1);
+  ok("credit limit = regular tax − TMT", sold.mtc.limit, 28690.25, 1);
+  ok("credit used is capped by the limit", sold.mtc.used, 28690.25, 1);
+  ok("remainder carries forward", sold.mtc.carryOut, 171309.75, 1);
   ok("no AMT this year, so no new credit", sold.mtc.newFromThisYear, 0);
 
   var small = run({ disposition: "sameYear", priorAmtCredit: 1000 });

@@ -75,7 +75,7 @@
         {
           "@type": "Question",
           "name": "Does California allow the standard deduction or state income taxes for AMT purposes?",
-          "acceptedAnswer": { "@type": "Answer", "text": "If you do not itemize, the California standard deduction you claimed on Form 540 line 18 is added back on Schedule P (540) line 1. If you itemize, California does not allow a deduction for state income taxes at all (Schedule CA (540)), so only real estate and personal property taxes (line 3) and the itemized deduction limitation (line 18) are added back. California does not conform to the federal SALT cap, so property taxes are deductible in full for regular California tax and then added back for AMT. Mortgage interest on acquisition debt and charitable gifts are not added back." }
+          "acceptedAnswer": { "@type": "Answer", "text": "If you do not itemize, the California standard deduction you claimed on Form 540 line 18 is added back on Schedule P (540) line 1. If you itemize, California does not allow a deduction for state income taxes at all (Schedule CA (540)), so only real estate and personal property taxes (line 3) are added back, and the itemized deduction limitation (line 18) is reversed as a negative entry. California does not conform to the federal SALT cap, so property taxes are deductible in full for regular California tax and then added back for AMT. Mortgage interest on acquisition debt and charitable gifts are not added back." }
         },
         {
           "@type": "Question",
@@ -95,7 +95,7 @@
         {
           "@type": "Question",
           "name": "How much ISO spread can I exercise without triggering AMT?",
-          "acceptedAnswer": { "@type": "Answer", "text": "It depends on your other income, filing status and deductions. The calculator solves for the largest ISO bargain element that keeps AMT at zero. With the built-in example (single, $220,000 salary, standard deduction, 2026) the federal AMT starts at about $46,600 of ISO spread; California AMT alone starts at about $107,742; Colorado AMT alone starts at about $144,747. Selling the shares in the same calendar year as the exercise is a disqualifying disposition: the regular tax and AMT treatment match, so no AMT adjustment is required." }
+          "acceptedAnswer": { "@type": "Answer", "text": "It depends on your other income, filing status and deductions. The calculator solves for the largest ISO bargain element that keeps AMT at zero. With the built-in example (single, $220,000 salary, standard deduction, 2026) the federal AMT starts at about $30,500 of ISO spread; California AMT alone starts at about $107,742; Colorado AMT alone starts at about $128,647. Selling the shares in the same calendar year as the exercise is a disqualifying disposition: the regular tax and AMT treatment match, so no AMT adjustment is required." }
         },
         {
           "@type": "Question",
@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
 
       <div class="card">
         <h3>What the calculator compares</h3>
-        <p class="hint"><strong>California</strong> — Schedule P (540): AMTI = CA taxable income + deduction add-back (standard deduction, or property taxes + itemized-deduction limitation) + ISO spread. Tentative minimum tax = <strong>7%</strong> of AMTI over the exemption; CA AMT = that minus your regular California tax.<br>
+        <p class="hint"><strong>California</strong> — Schedule P (540): AMTI = CA taxable income + deduction add-back (standard deduction, or property taxes − itemized-deduction limitation) + ISO spread. Tentative minimum tax = <strong>7%</strong> of AMTI over the exemption; CA AMT = that minus your regular California tax.<br>
         <strong>Colorado</strong> — DR 0104AMT: Colorado AMTI = federal AMTI − federal exemption + Colorado additions; tentative minimum tax = <strong>3.47%</strong>; CO AMT = that minus the Colorado normal tax (4.4% flat in 2026, graduated from 2027).<br>
         <strong>Federal</strong> — shown because Colorado AMT starts from it: 26% / 28% on federal AMTI over the exemption.</p>
       </div>
@@ -425,7 +425,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
       </a>
       <a class="nsb-card" href="https://loodatools.com/rsu-withholding-gap/">
         <span class="nsb-ico">22%</span>
-        <span class="nsb-body"><b>RSU withholding gap &amp; safe harbor</b><span>When the shares are finally sold, payroll withholds 22% on the spread — what the gap costs and how to close it</span></span>
+        <span class="nsb-body"><b>RSU withholding gap &amp; safe harbor</b><span>RSU and NSO income is withheld at a flat 22%; an ISO disqualifying sale has no withholding at all — what the gap costs and how to close it</span></span>
         <span class="nsb-go">Open →</span>
       </a>
     </div>
@@ -502,7 +502,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
   row.addEventListener('click',function(){setOpen(row.getAttribute('aria-expanded')!=='true');});
   f.addEventListener('submit',function(e){
     if(!q.value.trim()){e.preventDefault();ok.className='idb-ok idb-err';ok.textContent=T.empty;q.focus();return;}
-    pg.value=location.href;
+    pg.value=location.pathname;
     b.disabled=true;b.textContent=T.sending;ok.className='idb-ok';ok.textContent='';
     try{if(window.gtag)gtag('event','ideabox_submit',{page:location.pathname});}catch(_){}
   });
@@ -527,7 +527,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
           <tr><td>California exemption phase-out start (25% per dollar)</td><td>$359,633 · $479,512 · $239,752</td><td>Same as 2026 (estimate)</td><td>Schedule P (540) line 22 worksheet</td></tr>
           <tr><td>California standard deduction — single / MFS · MFJ / HoH</td><td>$5,900 · $11,800</td><td>Same as 2026 (estimate)</td><td>FTB Tax News, October 2026 (2026 Indexing)</td></tr>
           <tr><td>California itemized-deduction limitation threshold — single / MFS · HoH · MFJ</td><td>$260,778 · $391,173 · $521,561</td><td>Same as 2026 (estimate)</td><td>Schedule CA (540) Part II line 29 worksheet (6% of excess AGI, max 80% of deductions)</td></tr>
-          <tr><td>California AMTI add-backs</td><td colspan="2">Standard deduction (line 1) or property taxes (line 3) + itemized-deduction limitation (line 18); ISO / CQSO spread (line 10); no state income tax deduction in California</td><td>2025 Schedule P (540) instructions, lines 1–18</td></tr>
+          <tr><td>California AMTI add-backs</td><td colspan="2">Standard deduction (line 1) or property taxes (line 3) less the itemized-deduction limitation (line 18, a negative entry); ISO / CQSO spread (line 10); no state income tax deduction in California</td><td>2025 Schedule P (540) instructions, lines 1–18</td></tr>
           <tr><td>Colorado AMT rate</td><td colspan="2">3.47% of Colorado AMTI; AMT = TMT − Colorado normal tax</td><td>C.R.S. §39-22-105(1.5); DR 0104AMT lines 6–8</td></tr>
           <tr><td>Colorado alternative minimum taxable income</td><td colspan="2">Federal Form 6251 line 6 (federal AMTI − federal exemption) + Colorado additions on DR 0104 lines 3–7, 9 (excluding duplicates such as the state income tax addback)</td><td>DR 0104AMT instructions; Individual Income Tax Guide (Jan 2026)</td></tr>
           <tr><td>Colorado normal tax rate</td><td>4.4% flat</td><td>3.7% / 4.2% / 4.4% / 7.4% / 7.9% / 8.4% — brackets $25K / $100K / $500K / $750K / $1M (all filing statuses)</td><td>C.R.S. §39-22-104(1.7)(c); Amendment 87 (approved Nov 3, 2026; proclamation Dec 8, 2026)</td></tr>
@@ -548,9 +548,9 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
     <h2>How the calculator works</h2>
     <ol class="steps">
       <li><strong>ISO spread.</strong> Spread = shares exercised × (FMV at exercise − strike price). For regular tax nothing is included while you hold the stock; for AMT the spread is added to alternative minimum taxable income in the year of exercise (federal Form 6251 line 2i; California Schedule P (540) line 10). If you sell the shares in the same calendar year, there is no AMT adjustment.</li>
-      <li><strong>Federal regular tax and AMTI.</strong> Federal taxable income = AGI − the larger of the standard deduction or itemized deductions (SALT capped at $40,400 for 2026 / $40,804 for 2027 and phased down 30% of MAGI over $505,000 / $510,050 to a $10,000 floor), plus the ISO spread = federal AMTI. The exemption phases out at 50 cents per dollar above the threshold; 26% applies up to the 28% breakpoint and 28% above. Federal AMT = tentative minimum tax − regular tax.</li>
-      <li><strong>California (Schedule P (540)).</strong> CA taxable income = AGI − CA deduction (CA standard deduction $5,900 / $11,800, or itemized deductions limited by the 6%-of-excess-AGI / 80% cap; CA allows property taxes but not state income tax, and has no SALT cap). CA AMTI = CA taxable income + the standard deduction (line 1) or property taxes + the itemized-deduction limitation (lines 3 and 18) + the ISO spread (line 10). Exemption $95,902 / $127,872 / $63,932, phased out at 25% above $359,633 / $479,512 / $239,752. TMT = 7% × (AMTI − exemption). CA AMT = TMT − regular CA tax (Form 540 line 31, computed from the 2026 Schedules X / Y / Z).</li>
-      <li><strong>Colorado (DR 0104AMT).</strong> Colorado taxable income = federal taxable income + the state income tax addback (limited) + the federal deduction addback (AGI ≥ $300,000: only $1,000 or $2,000 of the federal deduction survives). Normal tax = 4.4% for 2026; the Amendment 87 six-bracket schedule for 2027. Colorado AMTI = (federal AMTI − federal exemption) + the Colorado federal-deduction addback. TMT = 3.47% × Colorado AMTI. CO AMT = TMT − Colorado normal tax.</li>
+      <li><strong>Federal regular tax and AMTI.</strong> Federal taxable income = AGI − the larger of the standard deduction or itemized deductions (SALT capped at $40,400 for 2026 / $40,804 for 2027 and phased down 30% of MAGI over $505,000 / $510,050 to a $10,000 floor). Federal AMTI = that taxable income + the Form 6251 line 2a add-back (the SALT you deducted, or the whole standard deduction if you did not itemize — the standard deduction is not allowed for AMT) + the ISO spread. The exemption phases out at 50 cents per dollar above the threshold; 26% applies up to the 28% breakpoint and 28% above. Federal AMT = tentative minimum tax − regular tax.</li>
+      <li><strong>California (Schedule P (540)).</strong> CA taxable income = AGI − CA deduction (CA standard deduction $5,900 / $11,800, or itemized deductions limited by the 6%-of-excess-AGI / 80% cap; CA allows property taxes but not state income tax, and has no SALT cap). CA AMTI = CA taxable income + the standard deduction (line 1), or property taxes (line 3) less the itemized-deduction limitation (line 18, entered as a negative because the limitation does not apply for AMT), + the ISO spread (line 10). Exemption $95,902 / $127,872 / $63,932, phased out at 25% above $359,633 / $479,512 / $239,752. TMT = 7% × (AMTI − exemption). CA AMT = TMT − regular CA tax (Form 540 line 31, computed from the 2026 Schedules X / Y / Z).</li>
+      <li><strong>Colorado (DR 0104AMT).</strong> Colorado taxable income = federal taxable income + the state income tax addback (limited) + the federal deduction addback (AGI ≥ $300,000: only $1,000 or $2,000 of the federal deduction survives). Normal tax = 4.4% for 2026; the Amendment 87 six-bracket schedule for 2027. Colorado AMTI = (federal AMTI − federal exemption) + the part of the Colorado federal-deduction addback that federal AMTI has not already added back (DR 0104AMT line 2 excludes duplicates). TMT = 3.47% × Colorado AMTI. CO AMT = TMT − Colorado normal tax.</li>
       <li><strong>Safe ISO exercise limit.</strong> For each jurisdiction the calculator solves for the largest ISO spread at which tentative minimum tax still equals the regular tax (AMT = $0) with everything else held fixed. “Shares” = that spread ÷ your per-share spread. Beyond the limit, each extra $1,000 of spread costs about $70 in California ($87.50 while the exemption phases out), $34.70 in Colorado ($52.05 while the federal exemption phases out), and $260–$280 federally ($420 while the federal exemption phases out).</li>
     </ol>
     <h3>Assumptions &amp; limits</h3>
@@ -603,7 +603,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
     </details>
     <details>
       <summary>Does California allow the standard deduction or state income taxes for AMT purposes?</summary>
-      <p>If you do not itemize, the California standard deduction you claimed on Form 540 line 18 is added back on Schedule P (540) line 1. If you itemize, California does not allow a deduction for state income taxes at all (Schedule CA (540)), so only real estate and personal property taxes (line 3) and the itemized deduction limitation (line 18) are added back. California does not conform to the federal SALT cap, so property taxes are deductible in full for regular California tax and then added back for AMT. Mortgage interest on acquisition debt and charitable gifts are not added back.</p>
+      <p>If you do not itemize, the California standard deduction you claimed on Form 540 line 18 is added back on Schedule P (540) line 1. If you itemize, California does not allow a deduction for state income taxes at all (Schedule CA (540)), so only real estate and personal property taxes (line 3) are added back, and the itemized deduction limitation (line 18) is reversed as a negative entry. California does not conform to the federal SALT cap, so property taxes are deductible in full for regular California tax and then added back for AMT. Mortgage interest on acquisition debt and charitable gifts are not added back.</p>
     </details>
     <details>
       <summary>How is Colorado alternative minimum tax calculated?</summary>
@@ -619,7 +619,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
     </details>
     <details>
       <summary>How much ISO spread can I exercise without triggering AMT?</summary>
-      <p>It depends on your other income, filing status and deductions. The calculator solves for the largest ISO bargain element that keeps AMT at zero. With the built-in example (single, $220,000 salary, standard deduction, 2026) the federal AMT starts at about $46,600 of ISO spread; California AMT alone starts at about $107,742; Colorado AMT alone starts at about $144,747. Selling the shares in the same calendar year as the exercise is a disqualifying disposition: the regular tax and AMT treatment match, so no AMT adjustment is required.</p>
+      <p>It depends on your other income, filing status and deductions. The calculator solves for the largest ISO bargain element that keeps AMT at zero. With the built-in example (single, $220,000 salary, standard deduction, 2026) the federal AMT starts at about $30,500 of ISO spread; California AMT alone starts at about $107,742; Colorado AMT alone starts at about $128,647. Selling the shares in the same calendar year as the exercise is a disqualifying disposition: the regular tax and AMT treatment match, so no AMT adjustment is required.</p>
     </details>
     <details>
       <summary>Do I get the AMT back later?</summary>
@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
     </details>
     <details>
       <summary>Does selling the shares in the same year avoid AMT entirely?</summary>
-      <p>It removes the AMT adjustment, yes — but it does not remove the tax. A sale inside the calendar year of exercise is a disqualifying disposition: the spread leaves AMTI (IRC §56(b)(3)) and becomes ordinary compensation income on your W-2 instead, taxed at your marginal rate plus payroll tax. On the built-in example, holding triggers about $178,498 of federal and $41,171 of California AMT, while selling adds about $211,696 of federal and $64,091 of California income tax this year. The AMT is a prepayment that returns as a credit; the income tax does not. Compare the two on this page before choosing. Whichever year the spread turns into regular income, the withholding side is a separate question — the <a href="https://loodatools.com/rsu-withholding-gap/">RSU withholding gap &amp; safe harbor calculator</a> prices what 22% supplemental withholding leaves owed.</p>
+      <p>It removes the AMT adjustment, yes — but it does not remove the tax. A sale inside the calendar year of exercise is a disqualifying disposition: the spread leaves AMTI (IRC §56(b)(3)) and becomes ordinary compensation income on your W-2 instead, taxed at your marginal rate. It is not subject to Social Security or Medicare tax and no income tax withholding is required on it (IRC §421(b), §3121(a)(22)), so the tax is normally covered with estimated payments. On the built-in example, holding triggers about $183,006 of federal and $41,171 of California AMT, while selling adds about $211,696 of federal and $64,091 of California income tax this year. The AMT is a prepayment that returns as a credit; the income tax does not. Compare the two on this page before choosing. Because nothing is withheld on an ISO disqualifying disposition, the estimated-tax safe harbor is a separate question — see the <a href="https://loodatools.com/rsu-withholding-gap/">RSU withholding gap &amp; safe harbor calculator</a> (its 22% supplemental-withholding figures apply to RSUs and NSOs, not to ISO sales).</p>
     </details>
     <details>
       <summary>When is the minimum tax credit usable?</summary>
@@ -635,7 +635,7 @@ document.addEventListener('DOMContentLoaded',apply);window.addEventListener('loa
     </details>
     <details>
       <summary>Is the California AMT credit the same as the federal minimum tax credit?</summary>
-      <p>No. California AMT creates a California credit that can only offset California regular tax (FTB 3510); federal AMT creates a federal credit that can only offset federal regular tax (Form 8801). Both carry forward indefinitely and both are limited every year to the amount by which that government's regular tax exceeds its tentative minimum tax, but they are separate accounts. A year that pays $41,171 of California AMT and $178,498 of federal AMT adds those two amounts to two different carryforwards — it does not create a $219,669 credit anywhere. Enter each carryforward in its own field above; the two tables show the amount usable this year and what stays in each account.</p>
+      <p>No. California AMT creates a California credit that can only offset California regular tax (FTB 3510); federal AMT creates a federal credit that can only offset federal regular tax (Form 8801). Both carry forward indefinitely and both are limited every year to the amount by which that government's regular tax exceeds its tentative minimum tax, but they are separate accounts. A year that pays $41,171 of California AMT and $183,006 of federal AMT adds those two amounts to two different carryforwards — it does not create a $224,177 credit anywhere. Enter each carryforward in its own field above; the two tables show the amount usable this year and what stays in each account.</p>
     </details>
     <details>
       <summary>How does California tax an ISO spread for a part-year resident or nonresident?</summary>

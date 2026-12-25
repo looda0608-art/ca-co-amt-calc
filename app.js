@@ -92,6 +92,8 @@
     var safeBoth = r.safe.both;
     var over = inp.spread - safeBoth;
     var same = inp.disposition === 'sameYear';
+    /* the lowest of the three limits is not always the federal one (e.g. a joint filer on ~$120K) */
+    var firstLimit = safeBoth === r.safe.fed.safe ? 'federal' : (safeBoth === r.safe.ca.safe ? 'California' : 'Colorado');
 
     if (same) {
       var d = r.disposition;
@@ -117,8 +119,8 @@
       var room = Math.max(0, safeBoth - inp.spread);
       var roomShares = r.safe.perShare > 0 ? ' (' + Math.floor(room / r.safe.perShare).toLocaleString('en-US') + ' more shares at this price)' : '';
       big = 'No AMT — ' + fmt(room) + ' of room left' + roomShares;
-      sub = 'At a ' + fmt(inp.spread) + ' ISO spread there is no California, Colorado or federal AMT. The first limit is federal at ' + fmt(r.safe.fed.safe) +
-        '; California alone ' + fmt(r.safe.ca.safe) + '; Colorado alone ' + fmt(r.safe.co.safe) + '.';
+      sub = 'At a ' + fmt(inp.spread) + ' ISO spread there is no California, Colorado or federal AMT. The first limit is ' + firstLimit + ' at ' + fmt(safeBoth) +
+        ' (federal ' + fmt(r.safe.fed.safe) + ' · California alone ' + fmt(r.safe.ca.safe) + ' · Colorado alone ' + fmt(r.safe.co.safe) + ').';
     }
     if (!r.ca.published) {
       sub += ' Note: the FTB has not yet published 2027 Schedule P amounts — the California column uses 2026 amounts as an estimate.';
@@ -168,7 +170,7 @@
         ' while the federal exemption phases out), ' + fmt(r.per1000.ca) + ' in California (' + fmt2(r.per1000.caPhaseout) + ' in the phase-out band) and ' +
         fmt2(r.per1000.co) + ' in Colorado (' + fmt2(r.per1000.coFedPhaseout) + ' in the federal phase-out band).';
     } else {
-      note = 'You still have ' + fmt(safeBoth - inp.spread) + ' of spread room before the first limit (federal) is reached. ' +
+      note = 'You still have ' + fmt(safeBoth - inp.spread) + ' of spread room before the first limit (' + firstLimit + ') is reached. ' +
         'Beyond a limit, each extra $1,000 of spread adds about ' + fmt(r.per1000.fed) + '–' + fmt(r.per1000.fed28) + ' federally, ' + fmt(r.per1000.ca) +
         ' in California and ' + fmt2(r.per1000.co) + ' in Colorado.';
     }
@@ -231,14 +233,14 @@
 
     /* compare table */
     var rows = [
-      ['AGI before ISO spread', fmt(r.agi), fmt(r.agi), fmt(r.agi), ''],
+      [same ? 'AGI (includes the ISO spread as ordinary income)' : 'AGI before ISO spread', fmt(r.agi), fmt(r.agi), fmt(r.agi), ''],
       ['Regular taxable income', fmt(r.ca.taxableIncome), fmt(r.co.taxableIncome), fmt(r.fed.taxableIncome), ''],
       ['Regular tax before credits', fmt(r.ca.regularTax), fmt(r.co.normalTax), fmt(r.fed.regularTax), ''],
       ['Deduction used', fmt(r.ca.deduction) + (r.ca.itemizes ? ' (itemized)' : ' (standard)'), fmt(r.fed.deduction) + ' + ' + fmt(r.co.stateAddback + r.co.fedDedAddback) + ' CO addback', fmt(r.fed.deduction) + (r.fed.itemizes ? ' (itemized)' : ' (standard)'), ''],
       ['ISO spread added to AMTI', same ? '—' : fmt(inp.spread), same ? '—' : fmt(inp.spread), same ? '—' : fmt(inp.spread), ''],
       ['ISO spread taxed as ordinary income', same ? fmt(inp.spread) : '—', same ? fmt(inp.spread) : '—', same ? fmt(inp.spread) : '—', ''],
-      ['AMTI add-backs (deduction / SALT)', fmt(r.ca.deductionAddback), fmt(r.co.fedDedAddback), fmt(r.fed.itemizes ? r.fed.saltDeductible : 0), ''],
-      ['AMTI before exemption', fmt(r.ca.amti), fmt(r.fed.amti + r.co.fedDedAddback), fmt(r.fed.amti), ''],
+      ['AMTI add-backs (deduction / SALT)', fmt(r.ca.deductionAddback), fmt(r.co.amtAddition), fmt(r.fed.amtAddback), ''],
+      ['AMTI before exemption', fmt(r.ca.amti), fmt(r.fed.amti + r.co.amtAddition), fmt(r.fed.amti), ''],
       ['Exemption', fmt(r.ca.exemption), fmt(r.fed.exemption), fmt(r.fed.exemption), ''],
       ['AMTI over exemption (TMT base)', fmt(r.ca.base), fmt(r.co.amti), fmt(r.fed.base), ''],
       ['Tentative minimum tax', fmt(r.ca.tmt), fmt(r.co.tmt), fmt(r.fed.tmt), ''],
@@ -255,8 +257,8 @@
     var det = '';
     det += grp('California — Schedule P (540), residents');
     det += drow('Line 15 — California taxable income (Form 540 line 19)', fmt(r.ca.taxableIncome));
-    det += drow(r.ca.itemizes ? 'Line 3 — property taxes + Line 18 — itemized deduction limitation (' + fmt(r.ca.lidReduction) + ')' : 'Line 1 — California standard deduction (did not itemize)', fmt(r.ca.deductionAddback));
-    det += drow('Line 10 — incentive stock options (ISO spread)', fmt(inp.spread));
+    det += drow(r.ca.itemizes ? 'Line 3 — property taxes, less Line 18 — itemized deduction limitation (' + fmt(r.ca.lidReduction) + ', entered as a negative)' : 'Line 1 — California standard deduction (did not itemize)', fmt(r.ca.deductionAddback));
+    det += drow('Line 10 — incentive stock options (ISO spread)' + (same ? ' — none: sold in the exercise year' : ''), fmt(r.amtSpread));
     det += drow('Line 21 — alternative minimum taxable income (AMTI)', fmt(r.ca.amti), 'hl');
     det += drow('Line 22 — exemption', fmt(r.ca.exemption));
     det += drow('Line 23 — AMTI over exemption', fmt(r.ca.base));
@@ -267,7 +269,7 @@
     det += drow('DR 0104 line 2 — state income tax addback (in Colorado taxable income; not duplicated in CO AMTI)', fmt(r.co.stateAddback));
     det += drow('DR 0104 line 4 — federal deduction addback (AGI ≥ $300,000; limit ' + fmt(r.co.deductionLimit) + ')', fmt(r.co.fedDedAddback));
     det += drow('DR 0104AMT line 1 — federal Form 6251 line 6 (federal AMTI − federal exemption)', fmt(Math.max(0, r.fed.amti - r.fed.exemption)));
-    det += drow('DR 0104AMT line 2 — Colorado additions (DR 0104 lines 3–7, 9)', fmt(r.co.fedDedAddback));
+    det += drow('DR 0104AMT line 2 — Colorado additions (DR 0104 lines 3–7, 9) not already in federal AMTI', fmt(r.co.amtAddition));
     det += drow('DR 0104AMT line 5 — Colorado AMTI', fmt(r.co.amti), 'hl');
     det += drow('DR 0104AMT line 6 — Colorado AMTI × 3.47%', fmt(r.co.tmt));
     det += drow('DR 0104AMT line 7 — Colorado normal tax (DR 0104 line 13)', fmt(r.co.normalTax));
@@ -275,7 +277,8 @@
     det += grp('Federal — Form 6251 (the base Colorado AMT starts from)');
     det += drow('Federal taxable income (Form 1040 line 15)', fmt(r.fed.taxableIncome));
     det += drow('SALT deducted (capped at ' + fmt(r.fed.saltCap) + ')', fmt(r.fed.itemizes ? r.fed.saltDeductible : 0));
-    det += drow('ISO spread adjustment', fmt(inp.spread));
+    det += drow('Form 6251 line 2a — ' + (r.fed.itemizes ? 'Schedule A taxes added back' : 'standard deduction added back (not allowed for AMT)'), fmt(r.fed.amtAddback));
+    det += drow('ISO spread adjustment' + (same ? ' — none: sold in the exercise year' : ''), fmt(r.amtSpread));
     det += drow('Form 6251 line 4 — alternative minimum taxable income', fmt(r.fed.amti), 'hl');
     det += drow('Form 6251 line 5 — exemption', fmt(r.fed.exemption));
     det += drow('AMTI over exemption', fmt(r.fed.base));
@@ -300,11 +303,13 @@
     var ft0 = E.FED[r.year].amtPhaseout[st];
     cards.push(['Federal exemption feeding Colorado', 'Federal AMTI ' + fmt(r.fed.amti) + ' → federal exemption ' + fmt(r.fed.exemption) +
       ' (phases out at 50¢ per dollar above ' + fmt(ft0) + '). Colorado AMTI starts from federal AMTI minus this exemption' +
-      (r.co.fedDedAddback > 0 ? ', plus the ' + fmt(r.co.fedDedAddback) + ' federal-deduction addback (AGI ≥ $300,000 leaves only ' + fmt(r.co.deductionLimit) + ' of your federal deduction).' : '.')]);
+      (r.co.amtAddition > 0 ? ', plus ' + fmt(r.co.amtAddition) + ' of the Colorado federal-deduction addback that federal AMTI has not already added back (AGI ≥ $300,000 leaves only ' + fmt(r.co.deductionLimit) + ' of your federal deduction).' : '.')]);
     cards.push(['SALT & deduction add-backs', 'California adds back ' + fmt(r.ca.deductionAddback) +
-      (r.ca.itemizes ? ' (property taxes ' + fmt(inp.propertyTax) + ' + itemized-deduction limitation ' + fmt(r.ca.lidReduction) + ')' : ' (the standard deduction you claimed)') +
-      '. Federal AMTI adds back the ' + fmt(r.fed.itemizes ? r.fed.saltDeductible : 0) + ' of SALT deducted (cap ' + fmt(r.fed.saltCap) +
-      '). Colorado adds back state income tax of ' + fmt(r.co.stateAddback) + ' in Colorado taxable income, not twice.']);
+      (r.ca.itemizes ? ' (property taxes ' + fmt(inp.propertyTax) + ' − itemized-deduction limitation ' + fmt(r.ca.lidReduction) + ')' : ' (the standard deduction you claimed)') +
+      '. Federal AMTI adds back ' + (r.fed.itemizes
+        ? 'the ' + fmt(r.fed.saltDeductible) + ' of SALT deducted (cap ' + fmt(r.fed.saltCap) + ')'
+        : 'the ' + fmt(r.fed.amtAddback) + ' standard deduction (Form 6251 line 2a)') +
+      '. Colorado adds back state income tax of ' + fmt(r.co.stateAddback) + ' in Colorado taxable income, not twice.']);
     cards.push(['Marginal AMT bite beyond the limit', 'Per extra $1,000 of ISO spread: federal ' + fmt(r.per1000.fed) + '–' + fmt(r.per1000.fed28) +
       ' (up to ' + fmt(r.per1000.fedPhaseout) + ' while the federal exemption phases out) · California ' + fmt(r.per1000.ca) + ' (' + fmt2(r.per1000.caPhaseout) +
       ') · Colorado ' + fmt2(r.per1000.co) + ' (' + fmt2(r.per1000.coFedPhaseout) + ').']);
@@ -331,10 +336,10 @@
         fmt(r.disposition.amtIfHeld.fed) + ' federal and ' + fmt(r.disposition.amtIfHeld.ca) + ' California AMT, which returns later as a minimum tax credit (Form 8801) — the credit is why holding is not simply the worse choice.'
       : (ca > 0.5 || co > 0.5 || fed > 0.5)
       ? '<strong>Bottom line:</strong> at a ' + fmt(inp.spread) + ' ISO spread you would prepay ' + fmt(r.land.fedPlusCa) + ' as a California resident (CA ' + fmt(ca) + ' + federal ' + fmt(fed) +
-        ') or ' + fmt(r.land.fedPlusCo) + ' as a Colorado resident (CO ' + fmt(co) + ' + federal ' + fmt(fed) + '), before any AMT credit. Exercising at or below ' + fmt(r.safe.fed.safe) +
-        ' of spread keeps all three AMTs at $0.'
+        ') or ' + fmt(r.land.fedPlusCo) + ' as a Colorado resident (CO ' + fmt(co) + ' + federal ' + fmt(fed) + '), before any AMT credit. Exercising at or below ' + fmt(safeBoth) +
+        ' of spread (the ' + firstLimit + ' limit) keeps all three AMTs at $0.'
       : '<strong>Bottom line:</strong> no AMT in California, Colorado or federally at a ' + fmt(inp.spread) + ' ISO spread. You could recognize up to ' + fmt(safeBoth) +
-        ' of spread before the first (federal) AMT limit, ' + fmt(r.safe.ca.safe) + ' for California-only and ' + fmt(r.safe.co.safe) + ' for Colorado-only.';
+        ' of spread before the first (' + firstLimit + ') AMT limit; federal ' + fmt(r.safe.fed.safe) + ', California-only ' + fmt(r.safe.ca.safe) + ', Colorado-only ' + fmt(r.safe.co.safe) + '.';
   }
 
   /* ----------------------------------------------------------- summary text */

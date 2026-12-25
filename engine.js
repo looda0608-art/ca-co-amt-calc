@@ -258,8 +258,11 @@
     var fedRegularTax = bracketTax(fedTI, FED[year].brackets[st]);
 
     /* ---- Federal AMT ---------------------------------------------------- */
-    var saltDeducted = fedItemizes ? saltDeductible : 0;
-    var fedAMTIBase = fedTI + saltDeducted;           /* without the AMT adjustment */
+    /* Form 6251 line 2a: Schedule A taxes when itemizing, otherwise the standard
+       deduction itself (IRC §56(b)(1): no standard deduction for AMT). Line 1 starts
+       from AGI minus the deduction and may be negative. */
+    var fedAmtAddback = fedItemizes ? saltDeductible : fedStd;
+    var fedAMTIBase = (agi - fedDeduction) + fedAmtAddback;   /* without the AMT adjustment */
     var fedAMTI = fedAMTIBase + amtSpread;
     var fedExempt = fedExemption(fedAMTI, year, st);
     var fedAMTBase = Math.max(0, fedAMTI - fedExempt);
@@ -279,15 +282,19 @@
       caItemizing = caItemAfter > caStd;
       caDeduction = caItemizing ? caItemAfter : caStd;
       /* Schedule P (540) Part I: line 1 = standard deduction if not itemizing;
-         itemizing → line 3 property taxes + line 18 itemized-deduction limitation */
-      caDeductionAddback = caItemizing ? (o.propertyTax + caLidReduction) : caStd;
+         itemizing → line 3 property taxes, less line 18. Line 18 is entered as a
+         negative: the itemized-deduction limitation that cut the regular-tax
+         deduction does not apply for AMT (IRC §56(b)(1), §68 not applicable). */
+      caDeductionAddback = caItemizing ? (o.propertyTax - caLidReduction) : caStd;
     } else {
       caDeduction = caStd;
       caDeductionAddback = caStd;
     }
     var caTI = Math.max(0, agi - caDeduction);
     var caRegTax = caRegularTax(caTI, year, st);
-    var caAMTIBase = caTI + caDeductionAddback;       /* without the AMT adjustment */
+    /* Schedule P (540) line 15: if Form 540 line 19 is zero, line 17 − line 18 is
+       entered as a negative amount, so AMTI starts from AGI − deduction unfloored. */
+    var caAMTIBase = (agi - caDeduction) + caDeductionAddback;   /* without the AMT adjustment */
     var caAMTI = caAMTIBase + amtSpread;
     var caExempt = caExemption(caAMTI, year, st);
     var caAMTBase = Math.max(0, caAMTI - caExempt);
@@ -311,7 +318,13 @@
     }
     var coTI = Math.max(0, fedTI + coStateAddback + coFedDedAddback);
     var coNormal = coNormalTax(coTI, year);
-    var coAMTI = Math.max(0, (fedAMTI - fedExempt) + coFedDedAddback);
+    /* DR 0104AMT line 2 takes DR 0104 lines 3–7 and 9, and its instructions exclude any
+       amount that repeats an adjustment already made in federal AMTI. Form 6251 line 2a
+       has already added back the whole standard deduction, or every Schedule A tax, so
+       only the rest of the DR 0104 line 4 addback is a Colorado AMT addition. */
+    var coDuplicate = fedItemizes ? Math.max(0, saltDeductible - coStateAddback) : fedStd;
+    var coAmtAddition = Math.max(0, coFedDedAddback - coDuplicate);
+    var coAMTI = Math.max(0, (fedAMTI - fedExempt) + coAmtAddition);
     var coTMT = coY.amtRate * coAMTI;
     var coAMT = Math.max(0, coTMT - coNormal);
 
@@ -343,7 +356,8 @@
         std: fedStd, itemizedRaw: fedItemizedRaw, saltPaid: saltPaid, saltCap: saltCap,
         saltDeductible: saltDeductible, itemizes: fedItemizes, deduction: fedDeduction,
         taxableIncome: fedTI, regularTax: fedRegularTax,
-        amti: fedAMTI, amtiBase: fedAMTIBase, exemption: fedExempt, base: fedAMTBase,
+        amti: fedAMTI, amtiBase: fedAMTIBase, amtAddback: fedAmtAddback,
+        exemption: fedExempt, base: fedAMTBase,
         tmt: fedTMT, amt: fedAMT
       },
       ca: {
@@ -356,7 +370,8 @@
                carryOut: caMtcCarryIn - caMtcUsed, newFromThisYear: caAMT }
       },
       co: {
-        stateAddback: coStateAddback, fedDedAddback: coFedDedAddback, deductionLimit: coDedLimit,
+        stateAddback: coStateAddback, fedDedAddback: coFedDedAddback, amtAddition: coAmtAddition,
+        deductionLimit: coDedLimit,
         taxableIncome: coTI, normalTax: coNormal,
         amti: coAMTI, tmt: coTMT, amt: coAMT
       },
@@ -406,7 +421,7 @@
       return Math.max(0, tmt - fedReg);
     });
 
-    var coNormal = r.co.normalTax, coAdd = r.co.fedDedAddback;
+    var coNormal = r.co.normalTax, coAdd = r.co.amtAddition;
     var coSafe = safeSpread(function (S) {
       var amti = fedBase + S;
       var ex = fedExemption(amti, o.year, o.status);
